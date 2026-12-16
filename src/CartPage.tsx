@@ -1,5 +1,12 @@
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  updateQuantity,
+  removeFromCart,
+} from '@shop/shared-state';
+
+import type { RootState } from '@shop/shared-state';
 
 import {
   Button,
@@ -9,21 +16,24 @@ import {
 import '@shop/shared-ui/style.css';
 import './CartPage.scss';
 
-import type { CartItem } from './types';
+/* import type { CartItem } from './types';
 
 import {
   getCartItems,
   saveCartItems,
   CART_UPDATED_EVENT,
-} from './cart-storage';
+} from './cart-storage'; */
 
 const CartPage = () => {
-  const [items, setItems] = useState<CartItem[]>(
-    () => getCartItems()
+
+  const dispatch = useDispatch();
+
+  const items = useSelector(
+    (state: RootState) => state.cart.items
   );
 
   useEffect(() => {
-    const handleCartUpdate = () => {
+    /* const handleCartUpdate = () => {
       setItems(getCartItems());
     };
 
@@ -37,10 +47,10 @@ const CartPage = () => {
         CART_UPDATED_EVENT,
         handleCartUpdate
       );
-    };
+    }; */
   }, []);
 
-  const updateCart = (updatedItems: CartItem[]) => {
+  /* const updateCart = (updatedItems: CartItem[]) => {
     setItems(updatedItems);
     saveCartItems(updatedItems);
   };
@@ -67,7 +77,7 @@ const CartPage = () => {
     updateCart(
       items.filter(item => item.id !== id)
     );
-  };
+  }; */
 
   const subtotal = items.reduce(
     (total, item) =>
@@ -121,7 +131,10 @@ const CartPage = () => {
                     variant="secondary"
                     size="small"
                     onClick={() =>
-                      updateQuantity(item.id, -1)
+                      dispatch(updateQuantity({
+                        id: item.id,
+                        quantity: item.quantity - 1,
+                      }))
                     }
                   >
                     -
@@ -133,7 +146,10 @@ const CartPage = () => {
                     variant="secondary"
                     size="small"
                     onClick={() =>
-                      updateQuantity(item.id, 1)
+                      dispatch(updateQuantity({
+                        id: item.id,
+                        quantity: item.quantity + 1,
+                      }))
                     }
                   >
                     +
@@ -143,7 +159,7 @@ const CartPage = () => {
                     variant="danger"
                     size="small"
                     onClick={() =>
-                      removeItem(item.id)
+                      dispatch(removeFromCart(item.id))
                     }
                   >
                     Remove
