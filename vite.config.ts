@@ -15,6 +15,12 @@ export default defineConfig({
         './CartPage': './src/CartPage.tsx',
       },
 
+      dts: {
+        generateTypes: {
+          tsConfigPath: './tsconfig.app.json',
+        },
+      },
+
       shared: {
         react: { singleton: true },
         'react-dom': { singleton: true },
