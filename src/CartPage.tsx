@@ -1,5 +1,9 @@
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Provider } from 'react-redux';
+import { cartStore } from './store';
+import { initializeCartSync } from './services/cart-sync';
+import { updateQuantity,removeItem } from './store/cartSlice';
 
 import {
   Button,
@@ -14,7 +18,6 @@ import type { CartItem } from './types';
 import {
   getCartItems,
   saveCartItems,
-  CART_UPDATED_EVENT,
 } from './cart-storage';
 
 const CartPage = () => {
@@ -23,21 +26,22 @@ const CartPage = () => {
   );
 
   useEffect(() => {
-    const handleCartUpdate = () => {
-      setItems(getCartItems());
-    };
-
-    window.addEventListener(
-      CART_UPDATED_EVENT,
-      handleCartUpdate
-    );
-
-    return () => {
-      window.removeEventListener(
-        CART_UPDATED_EVENT,
-        handleCartUpdate
-      );
-    };
+    /*  const handleCartUpdate = () => {
+       setItems(getCartItems());
+     };
+ 
+     window.addEventListener(
+       CART_UPDATED_EVENT,
+       handleCartUpdate
+     );
+ 
+     return () => {
+       window.removeEventListener(
+         CART_UPDATED_EVENT,
+         handleCartUpdate
+       );
+     }; */
+    return initializeCartSync();
   }, []);
 
   const updateCart = (updatedItems: CartItem[]) => {
@@ -45,28 +49,22 @@ const CartPage = () => {
     saveCartItems(updatedItems);
   };
 
-  const updateQuantity = (
+  const handleQuantityChange = (
     id: number,
-    change: number
+    quantity: number
   ) => {
-    const updatedItems = items
-      .map(item =>
-        item.id === id
-          ? {
-              ...item,
-              quantity: item.quantity + change,
-            }
-          : item
-      )
-      .filter(item => item.quantity > 0);
-
-    updateCart(updatedItems);
+    cartStore.dispatch(
+      updateQuantity({ id, quantity })
+    );
   };
 
-  const removeItem = (id: number) => {
-    updateCart(
-      items.filter(item => item.id !== id)
+  const removeProduct = (id: number) => {
+    cartStore.dispatch(
+      removeItem(id)
     );
+    /* updateCart(
+      items.filter(item => item.id !== id)
+    ); */
   };
 
   const subtotal = items.reduce(
@@ -90,111 +88,114 @@ const CartPage = () => {
   }
 
   return (
-    <section className="cart-page">
+    <Provider store={cartStore}>
 
-      <h1>Shopping Cart</h1>
+      <section className="cart-page">
 
-      <div className="cart-layout">
+        <h1>Shopping Cart</h1>
 
-        <div className="cart-items">
+        <div className="cart-layout">
 
-          {items.map(item => (
-            <Card
-              key={item.id}
-              className="cart-item"
-            >
+          <div className="cart-items">
 
-              <img
-                src={item.thumbnail}
-                alt={item.title}
-              />
+            {items.map(item => (
+              <Card
+                key={item.id}
+                className="cart-item"
+              >
 
-              <div className="cart-item__details">
+                <img
+                  src={item.thumbnail}
+                  alt={item.title}
+                />
 
-                <h3>{item.title}</h3>
+                <div className="cart-item__details">
 
-                <p>${item.price.toFixed(2)}</p>
+                  <h3>{item.title}</h3>
 
-                <div className="cart-item__actions">
+                  <p>${item.price.toFixed(2)}</p>
 
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() =>
-                      updateQuantity(item.id, -1)
-                    }
-                  >
-                    -
-                  </Button>
+                  <div className="cart-item__actions">
 
-                  <span>{item.quantity}</span>
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={() =>
+                        handleQuantityChange(item.id, -1)
+                      }
+                    >
+                      -
+                    </Button>
 
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() =>
-                      updateQuantity(item.id, 1)
-                    }
-                  >
-                    +
-                  </Button>
+                    <span>{item.quantity}</span>
 
-                  <Button
-                    variant="danger"
-                    size="small"
-                    onClick={() =>
-                      removeItem(item.id)
-                    }
-                  >
-                    Remove
-                  </Button>
+                    <Button
+                      variant="secondary"
+                      size="small"
+                      onClick={() =>
+                        handleQuantityChange(item.id, 1)
+                      }
+                    >
+                      +
+                    </Button>
+
+                    <Button
+                      variant="danger"
+                      size="small"
+                      onClick={() =>
+                        removeProduct(item.id)
+                      }
+                    >
+                      Remove
+                    </Button>
+
+                  </div>
 
                 </div>
 
-              </div>
+                <strong>
+                  ${(item.price * item.quantity).toFixed(2)}
+                </strong>
 
-              <strong>
-                ${(item.price * item.quantity).toFixed(2)}
-              </strong>
+              </Card>
+            ))}
 
-            </Card>
-          ))}
+          </div>
+
+          <Card className="cart-summary">
+
+            <h2>Order Summary</h2>
+
+            <div className="cart-summary__row">
+              <span>Total Items</span>
+              <strong>{totalItems}</strong>
+            </div>
+
+            <div className="cart-summary__row">
+              <span>Subtotal</span>
+              <strong>${subtotal.toFixed(2)}</strong>
+            </div>
+
+            <div className="cart-summary__total">
+              <span>Total</span>
+              <strong>${subtotal.toFixed(2)}</strong>
+            </div>
+
+            <Button
+              className="cart-summary__checkout"
+              onClick={() => {
+                window.location.href = '/checkout';
+              }}
+            >
+              Proceed to Checkout
+            </Button>
+
+          </Card>
 
         </div>
 
-        <Card className="cart-summary">
-
-          <h2>Order Summary</h2>
-
-          <div className="cart-summary__row">
-            <span>Total Items</span>
-            <strong>{totalItems}</strong>
-          </div>
-
-          <div className="cart-summary__row">
-            <span>Subtotal</span>
-            <strong>${subtotal.toFixed(2)}</strong>
-          </div>
-
-          <div className="cart-summary__total">
-            <span>Total</span>
-            <strong>${subtotal.toFixed(2)}</strong>
-          </div>
-
-          <Button
-            className="cart-summary__checkout"
-            onClick={() => {
-              window.location.href = '/checkout';
-            }}
-          >
-            Proceed to Checkout
-          </Button>
-
-        </Card>
-
-      </div>
-
-    </section>
+      </section>
+    </Provider>
   );
 };
 
