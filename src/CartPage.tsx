@@ -1,6 +1,3 @@
-
-import React, { useEffect, useState } from 'react';
-
 import {
   Button,
   Card,
@@ -9,40 +6,38 @@ import {
 import '@shop/shared-ui/style.css';
 import './CartPage.scss';
 
+import {
+  useAppDispatch,
+  useAppSelector,
+} from './store/hooks';
+
+import {
+  setCartItems,
+} from './store/cartSlice';
+
 import type { CartItem } from './types';
 
 import {
-  getCartItems,
-  saveCartItems,
-  CART_UPDATED_EVENT,
-} from './cart-storage';
+  saveCart
+} from './shared/cart-storage';
+
+import useCartSync from './hooks/useCartSync';
+
 
 const CartPage = () => {
-  const [items, setItems] = useState<CartItem[]>(
-    () => getCartItems()
+  const dispatch = useAppDispatch();
+
+  // Read cart items from Redux
+  const items = useAppSelector(
+    state => state.cart.items
   );
 
-  useEffect(() => {
-    const handleCartUpdate = () => {
-      setItems(getCartItems());
-    };
-
-    window.addEventListener(
-      CART_UPDATED_EVENT,
-      handleCartUpdate
-    );
-
-    return () => {
-      window.removeEventListener(
-        CART_UPDATED_EVENT,
-        handleCartUpdate
-      );
-    };
-  }, []);
+  // Synchronize with other MFEs
+  useCartSync();
 
   const updateCart = (updatedItems: CartItem[]) => {
-    setItems(updatedItems);
-    saveCartItems(updatedItems);
+    dispatch(setCartItems(updatedItems));
+    saveCart(updatedItems);
   };
 
   const updateQuantity = (
@@ -53,9 +48,9 @@ const CartPage = () => {
       .map(item =>
         item.id === id
           ? {
-              ...item,
-              quantity: item.quantity + change,
-            }
+            ...item,
+            quantity: item.quantity + change,
+          }
           : item
       )
       .filter(item => item.quantity > 0);

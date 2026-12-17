@@ -12,7 +12,13 @@ export default defineConfig({
       filename: 'remoteEntry.js',
 
       exposes: {
-        './CartPage': './src/CartPage.tsx',
+        './CartApp': './src/CartApp.tsx',
+      },
+
+      dts: {
+        generateTypes: {
+          tsConfigPath: './tsconfig.app.json',
+        },
       },
 
       shared: {
